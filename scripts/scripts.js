@@ -20,321 +20,631 @@ cards.forEach(card => {
 });
 
 /* ==========================================================================
-   CARRUSEL DE PROYECTOS (Deslizamiento automático y manual)
+   CARRUSEL DE PROYECTOS CONECTADO A LA API DE GITHUB
    ========================================================================== */
 
-function initProyectosCarousel() {
-    const carouselWrapper = document.getElementById("proyectosCarousel");
-    const viewport = document.getElementById("carouselViewport");
-    const track = document.getElementById("carouselTrack");
-    const prevBtn = document.getElementById("carouselPrevBtn");
-    const nextBtn = document.getElementById("carouselNextBtn");
-    const indicatorsContainer = document.getElementById("carouselIndicators");
+    const GITHUB_USERNAME = "jjjeremyy";
+    const GITHUB_API_URL = `https://api.github.com/users/${GITHUB_USERNAME}/repos?sort=pushed&per_page=30`;
+    const GITHUB_CACHE_KEY = `github_repos_${GITHUB_USERNAME}_v1`;
+    const GITHUB_CACHE_TTL = 10 * 60 * 1000; // 10 minutos
+    const MAX_GITHUB_PROJECTS = 8;
 
-    if (!carouselWrapper || !viewport || !track) return;
+    const CARD_PALETTES = [
+        "#E9D8C7", // Arena cálida
+        "#D7E3D7", // Menta suave
+        "#CFE0DF", // Salvia azulada
+        "#D8DFD1", // Oliva claro
+        "#F0E7C5"  // Crema mantequilla
+    ];
 
-    const originalCards = Array.from(track.querySelectorAll(".proyecto-card"));
-    const totalOriginal = originalCards.length;
-    if (totalOriginal < 2) return;
+    const FALLBACK_PROJECTS = [
+        {
+            name: "Aplicación de Hábitos",
+            description: "Aplicación interactiva para el seguimiento de rutinas diarias con métricas y recordatorios.",
+            language: "JavaScript",
+            stars: 0,
+            htmlUrl: `https://github.com/${GITHUB_USERNAME}`,
+            homepage: ""
+        },
+        {
+            name: "Instalaciones Inteligentes",
+            description: "Diseño y simulación de circuitos y automatismos eléctricos para sistemas residenciales.",
+            language: "C++",
+            stars: 0,
+            htmlUrl: `https://github.com/${GITHUB_USERNAME}`,
+            homepage: ""
+        },
+        {
+            name: "Plataforma E-Commerce",
+            description: "Tienda digital interactiva con catálogo dinámico, filtros por categoría y carrito.",
+            language: "HTML / CSS",
+            stars: 0,
+            htmlUrl: `https://github.com/${GITHUB_USERNAME}`,
+            homepage: ""
+        },
+        {
+            name: "Task Flow Manager",
+            description: "Herramienta de productividad ágil para organización y seguimiento con metodología Kanban.",
+            language: "Java",
+            stars: 0,
+            htmlUrl: `https://github.com/${GITHUB_USERNAME}`,
+            homepage: ""
+        },
+        {
+            name: "Portfolio Interactivo",
+            description: "Diseño web minimalista y accesible con transiciones dinámicas y diseño responsive.",
+            language: "JavaScript",
+            stars: 0,
+            htmlUrl: `https://github.com/${GITHUB_USERNAME}`,
+            homepage: ""
+        }
+    ];
 
-    // Crear clones para bucle infinito suave (2 al inicio y 2 al final)
-    const cloneStart1 = originalCards[totalOriginal - 2].cloneNode(true);
-    const cloneStart2 = originalCards[totalOriginal - 1].cloneNode(true);
-    const cloneEnd1 = originalCards[0].cloneNode(true);
-    const cloneEnd2 = originalCards[1].cloneNode(true);
-
-    [cloneStart1, cloneStart2, cloneEnd1, cloneEnd2].forEach(clone => {
-        clone.classList.add("is-clone");
-        clone.setAttribute("aria-hidden", "true");
-    });
-
-    track.insertBefore(cloneStart2, track.firstChild);
-    track.insertBefore(cloneStart1, track.firstChild);
-    track.appendChild(cloneEnd1);
-    track.appendChild(cloneEnd2);
-
-    let allCards = Array.from(track.querySelectorAll(".proyecto-card"));
-    const CLONES_BEFORE = 2;
-    let currentIndex = CLONES_BEFORE; // Inicia en el primer proyecto real (índice 2)
-    let isAnimating = false;
-
-    // Crear puntos indicadores (dots)
-    indicatorsContainer.innerHTML = "";
-    const dots = [];
-    for (let i = 0; i < totalOriginal; i++) {
-        const dot = document.createElement("button");
-        dot.className = "carousel-dot" + (i === 0 ? " is-active" : "");
-        dot.setAttribute("aria-label", `Ir al proyecto ${i + 1}`);
-        dot.addEventListener("click", () => {
-            moveToIndex(i + CLONES_BEFORE);
-            restartAutoplay();
-        });
-        indicatorsContainer.appendChild(dot);
-        dots.push(dot);
+    function formatRepoName(name) {
+        if (!name) return "Proyecto";
+        return name
+            .replace(/[-_]+/g, " ")
+            .replace(/\b\w/g, char => char.toUpperCase());
     }
 
-    // Obtener la posición del centro de la tarjeta respecto al viewport
-    function getCenterOffset(index) {
-        const card = allCards[index];
-        if (!card) return 0;
+    function isSafeHttpUrl(url) {
+        if (!url || typeof url !== "string") return false;
+        try {
+            const parsed = new URL(url.trim());
+            return parsed.protocol === "https:" || parsed.protocol === "http:";
+        } catch {
+            return false;
+        }
+    }
+
+    function readGitHubCache() {
+        try {
+            const raw = localStorage.getItem(GITHUB_CACHE_KEY);
+            if (!raw) return null;
+            return JSON.parse(raw);
+        } catch {
+            return null;
+        }
+    }
+
+    function writeGitHubCache(projects) {
+        try {
+            localStorage.setItem(
+                GITHUB_CACHE_KEY,
+                JSON.stringify({ timestamp: Date.now(), projects })
+            );
+        } catch {
+            // Ignorar errores de almacenamiento (modo privado o cuota excedida)
+        }
+    }
+
+    async function fetchGitHubProjects() {
+        const cached = readGitHubCache();
+        if (cached && Array.isArray(cached.projects) && cached.projects.length > 0) {
+            if (Date.now() - cached.timestamp < GITHUB_CACHE_TTL) {
+                return cached.projects;
+            }
+        }
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 6000);
+
+        try {
+            const response = await fetch(GITHUB_API_URL, {
+                headers: { Accept: "application/vnd.github+json" },
+                signal: controller.signal
+            });
+            clearTimeout(timeoutId);
+
+            if (!response.ok) {
+                throw new Error(`GitHub API HTTP ${response.status}`);
+            }
+
+            const repos = await response.json();
+            if (!Array.isArray(repos)) {
+                throw new Error("Formato inesperado de la API de GitHub");
+            }
+
+            // Excluir el repositorio de perfil (username/username)
+            const withoutProfile = repos.filter(
+                repo => repo && repo.name && repo.name.toLowerCase() !== GITHUB_USERNAME.toLowerCase()
+            );
+
+            // Priorizar repositorios propios (no forks), salvo que haya menos de 2
+            const ownRepos = withoutProfile.filter(repo => !repo.fork);
+            const candidates = ownRepos.length >= 2 ? ownRepos : withoutProfile;
+
+            const mapped = candidates
+                .sort((a, b) => {
+                    const starDiff = (b.stargazers_count || 0) - (a.stargazers_count || 0);
+                    if (starDiff !== 0) return starDiff;
+                    return new Date(b.pushed_at || 0) - new Date(a.pushed_at || 0);
+                })
+                .slice(0, MAX_GITHUB_PROJECTS)
+                .map(repo => ({
+                    name: formatRepoName(repo.name),
+                    description: repo.description || "Repositorio público desarrollado en GitHub.",
+                    language: repo.language || "Proyecto",
+                    stars: repo.stargazers_count || 0,
+                    htmlUrl: isSafeHttpUrl(repo.html_url)
+                        ? repo.html_url
+                        : `https://github.com/${GITHUB_USERNAME}`,
+                    homepage: isSafeHttpUrl(repo.homepage) ? repo.homepage.trim() : ""
+                }));
+
+            if (mapped.length === 0) {
+                return cached?.projects?.length ? cached.projects : FALLBACK_PROJECTS;
+            }
+
+            writeGitHubCache(mapped);
+            return mapped;
+        } catch (error) {
+            clearTimeout(timeoutId);
+            console.warn("No se pudieron cargar los repositorios de GitHub, usando respaldo:", error);
+            if (cached && Array.isArray(cached.projects) && cached.projects.length > 0) {
+                return cached.projects;
+            }
+            return FALLBACK_PROJECTS;
+        }
+    }
+
+    function createStarIcon() {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("width", "14");
+        svg.setAttribute("height", "14");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "currentColor");
+        svg.setAttribute("stroke-width", "2");
+        svg.setAttribute("stroke-linecap", "round");
+        svg.setAttribute("stroke-linejoin", "round");
+        svg.setAttribute("aria-hidden", "true");
+
+        const polygon = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+        polygon.setAttribute(
+            "points",
+            "12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+        );
+        svg.appendChild(polygon);
+        return svg;
+    }
+
+    function createProjectCardElement(project, index) {
+        const article = document.createElement("article");
+        article.className = "proyecto-card";
+        article.dataset.index = String(index);
+        article.style.setProperty("--card-accent", CARD_PALETTES[index % CARD_PALETTES.length]);
+        article.style.setProperty("--active-tilt", index % 2 === 0 ? "-1.8deg" : "1.8deg");
+
+        const preview = document.createElement("div");
+        preview.className = "proyecto-preview";
+
+        if (project.language) {
+            const langBadge = document.createElement("span");
+            langBadge.className = "proyecto-lang";
+
+            const dot = document.createElement("span");
+            dot.className = "proyecto-lang-dot";
+
+            const langText = document.createElement("span");
+            langText.textContent = project.language;
+
+            langBadge.appendChild(dot);
+            langBadge.appendChild(langText);
+            preview.appendChild(langBadge);
+        }
+
+        const details = document.createElement("div");
+        details.className = "proyecto-detalles";
+
+        const title = document.createElement("h3");
+        title.textContent = project.name;
+
+        const desc = document.createElement("p");
+        desc.textContent = project.description;
+
+        const meta = document.createElement("div");
+        meta.className = "proyecto-meta";
+
+        const stats = document.createElement("div");
+        stats.className = "proyecto-stats";
+
+        const starStat = document.createElement("span");
+        starStat.className = "proyecto-stat";
+        starStat.title = "Estrellas en GitHub";
+        starStat.appendChild(createStarIcon());
+        const starCount = document.createElement("span");
+        starCount.textContent = String(project.stars);
+        starStat.appendChild(starCount);
+        stats.appendChild(starStat);
+
+        const links = document.createElement("div");
+        links.className = "proyecto-links";
+
+        const codeLink = document.createElement("a");
+        codeLink.className = "proyecto-link";
+        codeLink.href = project.htmlUrl;
+        codeLink.target = "_blank";
+        codeLink.rel = "noopener noreferrer";
+        codeLink.textContent = "GitHub ↗";
+        codeLink.addEventListener("pointerdown", e => e.stopPropagation());
+        codeLink.addEventListener("click", e => e.stopPropagation());
+        links.appendChild(codeLink);
+
+        if (project.homepage) {
+            const demoLink = document.createElement("a");
+            demoLink.className = "proyecto-link";
+            demoLink.href = project.homepage;
+            demoLink.target = "_blank";
+            demoLink.rel = "noopener noreferrer";
+            demoLink.textContent = "Demo ↗";
+            demoLink.addEventListener("pointerdown", e => e.stopPropagation());
+            demoLink.addEventListener("click", e => e.stopPropagation());
+            links.appendChild(demoLink);
+        }
+
+        meta.appendChild(stats);
+        meta.appendChild(links);
+
+        details.appendChild(title);
+        details.appendChild(desc);
+        details.appendChild(meta);
+
+        article.appendChild(preview);
+        article.appendChild(details);
+        return article;
+    }
+
+    function centerSkeletonTrack(viewport, track) {
+        const activeSkeleton = track.querySelector(".proyecto-card.is-active");
+        if (!activeSkeleton) return;
         const viewportCenter = viewport.offsetWidth / 2;
-        const cardCenter = card.offsetLeft + card.offsetWidth / 2;
-        return viewportCenter - cardCenter;
+        const cardCenter = activeSkeleton.offsetLeft + activeSkeleton.offsetWidth / 2;
+        track.style.transition = "none";
+        track.style.transform = `translateX(${viewportCenter - cardCenter}px)`;
     }
 
-    function updateClasses() {
-        allCards.forEach((card, idx) => {
-            const isActive = idx === currentIndex;
-            card.classList.toggle("is-active", isActive);
+    async function initProyectosCarousel() {
+        const section = document.getElementById("proyectos");
+        const carouselWrapper = document.getElementById("proyectosCarousel");
+        const viewport = document.getElementById("carouselViewport");
+        const track = document.getElementById("carouselTrack");
+        const prevBtn = document.getElementById("carouselPrevBtn");
+        const nextBtn = document.getElementById("carouselNextBtn");
+        const indicatorsContainer = document.getElementById("carouselIndicators");
+
+        if (!carouselWrapper || !viewport || !track) return;
+
+        // Centrar las tarjetas skeleton mientras carga la API de GitHub
+        centerSkeletonTrack(viewport, track);
+
+        const projects = await fetchGitHubProjects();
+
+        track.innerHTML = "";
+        projects.forEach((project, idx) => {
+            track.appendChild(createProjectCardElement(project, idx));
         });
 
-        const activeRealIndex = ((currentIndex - CLONES_BEFORE) % totalOriginal + totalOriginal) % totalOriginal;
-        dots.forEach((dot, idx) => {
-            dot.classList.toggle("is-active", idx === activeRealIndex);
-        });
-    }
+        const originalCards = Array.from(track.querySelectorAll(".proyecto-card"));
+        const totalOriginal = originalCards.length;
+        if (totalOriginal === 0) return;
 
-    function updatePosition(animate = true) {
-        if (animate) {
-            track.style.transition = "transform 0.5s cubic-bezier(0.22, 1, 0.36, 1)";
-        } else {
+        // Si solo hubiera 1 proyecto, centrarlo sin bucle infinito
+        if (totalOriginal === 1) {
+            originalCards[0].classList.add("is-active");
+            const viewportCenter = viewport.offsetWidth / 2;
+            const cardCenter = originalCards[0].offsetLeft + originalCards[0].offsetWidth / 2;
             track.style.transition = "none";
+            track.style.transform = `translateX(${viewportCenter - cardCenter}px)`;
+            if (prevBtn) prevBtn.disabled = true;
+            if (nextBtn) nextBtn.disabled = true;
+            if (indicatorsContainer) indicatorsContainer.innerHTML = "";
+            return;
         }
-        const offset = getCenterOffset(currentIndex);
-        track.style.transform = `translateX(${offset}px)`;
-        updateClasses();
-    }
 
-    let animationTimeout = null;
+        if (prevBtn) prevBtn.disabled = false;
+        if (nextBtn) nextBtn.disabled = false;
 
-    function moveToIndex(index) {
-        if (isAnimating) return;
-        isAnimating = true;
-        currentIndex = index;
-        updatePosition(true);
+        // Crear clones para bucle infinito suave (2 al inicio y 2 al final)
+        const cloneStart1 = originalCards[totalOriginal - 2].cloneNode(true);
+        const cloneStart2 = originalCards[totalOriginal - 1].cloneNode(true);
+        const cloneEnd1 = originalCards[0].cloneNode(true);
+        const cloneEnd2 = originalCards[1].cloneNode(true);
 
-        clearTimeout(animationTimeout);
-        animationTimeout = setTimeout(() => {
+        [cloneStart1, cloneStart2, cloneEnd1, cloneEnd2].forEach(clone => {
+            clone.classList.add("is-clone");
+            clone.setAttribute("aria-hidden", "true");
+        });
+
+        track.insertBefore(cloneStart2, track.firstChild);
+        track.insertBefore(cloneStart1, track.firstChild);
+        track.appendChild(cloneEnd1);
+        track.appendChild(cloneEnd2);
+
+        const allCards = Array.from(track.querySelectorAll(".proyecto-card"));
+        const CLONES_BEFORE = 2;
+        let currentIndex = CLONES_BEFORE; // Inicia en el primer proyecto real (índice 2)
+        let isAnimating = false;
+
+        // Crear puntos indicadores (dots)
+        const dots = [];
+            if (indicatorsContainer) {
+                indicatorsContainer.innerHTML = "";
+                for (let i = 0; i < totalOriginal; i++) {
+                    const dot = document.createElement("button");
+                    dot.className = "carousel-dot" + (i === 0 ? " is-active" : "");
+                    dot.setAttribute("aria-label", `Ir al proyecto ${i + 1}`);
+                    dot.addEventListener("click", () => {
+                        moveToIndex(i + CLONES_BEFORE);
+                        restartAutoplay();
+                    });
+                    indicatorsContainer.appendChild(dot);
+                    dots.push(dot);
+                }
+            }
+
+            // Obtener la posición del centro de la tarjeta respecto al viewport
+            function getCenterOffset(index) {
+                const card = allCards[index];
+                if (!card) return 0;
+                const viewportCenter = viewport.offsetWidth / 2;
+                const cardCenter = card.offsetLeft + card.offsetWidth / 2;
+                return viewportCenter - cardCenter;
+            }
+
+            function updateClasses() {
+                allCards.forEach((card, idx) => {
+                    card.classList.toggle("is-active", idx === currentIndex);
+                });
+
+                const activeRealIndex = ((currentIndex - CLONES_BEFORE) % totalOriginal + totalOriginal) % totalOriginal;
+                dots.forEach((dot, idx) => {
+                    dot.classList.toggle("is-active", idx === activeRealIndex);
+                });
+            }
+
+            function updatePosition(animate = true) {
+                if (animate) {
+                    track.style.transition = "transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)";
+                } else {
+                    track.style.transition = "none";
+                }
+                const offset = getCenterOffset(currentIndex);
+                track.style.transform = `translateX(${offset}px)`;
+                updateClasses();
+            }
+
+            let animationTimeout = null;
+
+            function moveToIndex(index) {
+                if (isAnimating) return;
+                isAnimating = true;
+                currentIndex = index;
+                updatePosition(true);
+
+                clearTimeout(animationTimeout);
+                animationTimeout = setTimeout(() => {
+                    isAnimating = false;
+            }, 600);
+        }
+
+        function nextSlide() {
+            if (isAnimating) return;
+            moveToIndex(currentIndex + 1);
+        }
+
+        function prevSlide() {
+            if (isAnimating) return;
+            moveToIndex(currentIndex - 1);
+        }
+
+        // Manejar salto invisible al llegar a los clones
+        track.addEventListener("transitionend", (e) => {
+            if (e.target !== track || e.propertyName !== "transform") return;
             isAnimating = false;
-        }, 550);
-    }
+            clearTimeout(animationTimeout);
 
-    function nextSlide() {
-        if (isAnimating) return;
-        moveToIndex(currentIndex + 1);
-    }
-
-    function prevSlide() {
-        if (isAnimating) return;
-        moveToIndex(currentIndex - 1);
-    }
-
-    // Manejar salto invisible al llegar a los clones
-    track.addEventListener("transitionend", (e) => {
-        if (e.target !== track || e.propertyName !== "transform") return;
-        isAnimating = false;
-
-        // Si sobrepasamos el final (hacia los clones del final)
-        if (currentIndex >= CLONES_BEFORE + totalOriginal) {
-            currentIndex = currentIndex - totalOriginal;
-            updatePosition(false);
-        }
-        // Si retrocedemos antes del inicio (hacia los clones del inicio)
-        else if (currentIndex < CLONES_BEFORE) {
-            currentIndex = currentIndex + totalOriginal;
-            updatePosition(false);
-        }
-    });
-
-    // Clic en tarjetas laterales para centrarlas
-    allCards.forEach((card, idx) => {
-        card.addEventListener("click", () => {
-            if (wasDragging) return;
-            if (idx !== currentIndex) {
-                moveToIndex(idx);
-                restartAutoplay();
+            if (currentIndex >= CLONES_BEFORE + totalOriginal) {
+                currentIndex = currentIndex - totalOriginal;
+                updatePosition(false);
+            } else if (currentIndex < CLONES_BEFORE) {
+                currentIndex = currentIndex + totalOriginal;
+                updatePosition(false);
             }
         });
-    });
 
-    // Botones Siguiente / Anterior
-    if (nextBtn) {
-        nextBtn.addEventListener("click", () => {
-            nextSlide();
-            restartAutoplay();
-        });
-    }
+        // Clic en tarjetas laterales para centrarlas
+        allCards.forEach((card, idx) => {
+                card.addEventListener("click", (e) => {
+                    if (wasDragging || e.target.closest("a")) return;
+                    if (idx !== currentIndex) {
+                        moveToIndex(idx);
+                        restartAutoplay();
+                    }
+                });
+            });
 
-    if (prevBtn) {
-        prevBtn.addEventListener("click", () => {
-            prevSlide();
-            restartAutoplay();
-        });
-    }
-
-    // -------------------------------------------------------------
-    // DESLIZADO AUTOMÁTICO (Autoplay)
-    // -------------------------------------------------------------
-    const AUTOPLAY_INTERVAL = 3500;
-    let autoplayTimer = null;
-    let isHovered = false;
-    let isPointerDown = false;
-
-    function startAutoplay() {
-        stopAutoplay();
-        if (isHovered || isPointerDown) return;
-        autoplayTimer = setInterval(() => {
-            nextSlide();
-        }, AUTOPLAY_INTERVAL);
-    }
-
-    function stopAutoplay() {
-        if (autoplayTimer) {
-            clearInterval(autoplayTimer);
-            autoplayTimer = null;
-        }
-    }
-
-    function restartAutoplay(delay = 3000) {
-        stopAutoplay();
-        setTimeout(() => {
-            if (!isHovered && !isPointerDown) {
-                startAutoplay();
-            }
-        }, delay);
-    }
-
-    carouselWrapper.addEventListener("mouseenter", () => {
-        isHovered = true;
-        stopAutoplay();
-    });
-
-    carouselWrapper.addEventListener("mouseleave", () => {
-        isHovered = false;
-        startAutoplay();
-    });
-
-    document.addEventListener("visibilitychange", () => {
-        if (document.hidden) {
-            stopAutoplay();
-        } else {
-            startAutoplay();
-        }
-    });
-
-    // -------------------------------------------------------------
-    // DESLIZADO MANUAL (Mouse Drag & Touch Swipe con Pointer Events)
-    // -------------------------------------------------------------
-    let startX = 0;
-    let startY = 0;
-    let currentDragOffset = 0;
-    let isDragging = false;
-    let wasDragging = false;
-    let baseTranslate = 0;
-    let dragStartTime = 0;
-
-    viewport.addEventListener("pointerdown", (e) => {
-        // Solo botón izquierdo del ratón o toque
-        if (e.button !== undefined && e.button !== 0) return;
-
-        isPointerDown = true;
-        isAnimating = false;
-        clearTimeout(animationTimeout);
-        wasDragging = false;
-        isDragging = false;
-        startX = e.clientX;
-        startY = e.clientY;
-        currentDragOffset = 0;
-        dragStartTime = Date.now();
-        baseTranslate = getCenterOffset(currentIndex);
-
-        stopAutoplay();
-    });
-
-    window.addEventListener("pointermove", (e) => {
-        if (!isPointerDown) return;
-
-        const diffX = e.clientX - startX;
-        const diffY = e.clientY - startY;
-
-        if (!isDragging) {
-            // Comprobar si el movimiento es horizontal dominante
-            if (Math.abs(diffX) > 8 && Math.abs(diffX) > Math.abs(diffY)) {
-                isDragging = true;
-                wasDragging = true;
-                viewport.classList.add("is-dragging");
-                track.style.transition = "none";
-            }
-        }
-
-        if (isDragging) {
-            currentDragOffset = diffX;
-            track.style.transform = `translateX(${baseTranslate + diffX}px)`;
-            if (e.cancelable) e.preventDefault();
-        }
-    });
-
-    function endDrag(e) {
-        if (!isPointerDown) return;
-        isPointerDown = false;
-        viewport.classList.remove("is-dragging");
-
-        if (isDragging) {
-            const dragTime = Date.now() - dragStartTime;
-            const isFlick = dragTime < 280 && Math.abs(currentDragOffset) > 25;
-            const threshold = 50;
-
-            if (currentDragOffset < -threshold || (isFlick && currentDragOffset < 0)) {
-                nextSlide();
-            } else if (currentDragOffset > threshold || (isFlick && currentDragOffset > 0)) {
-                prevSlide();
-            } else {
-                updatePosition(true); // Regresar al centro si no superó el umbral
+            // Botones Siguiente / Anterior
+            if (nextBtn) {
+                nextBtn.addEventListener("click", () => {
+                    nextSlide();
+                    restartAutoplay();
+                });
             }
 
-            // Pequeño timeout para evitar que el clic posterior active enlaces o tarjetas
-            setTimeout(() => {
-                isDragging = false;
-                wasDragging = false;
-            }, 100);
-        }
+            if (prevBtn) {
+                prevBtn.addEventListener("click", () => {
+                    prevSlide();
+                    restartAutoplay();
+                });
+            }
 
-        restartAutoplay();
-    }
+            // -------------------------------------------------------------
+            // DESLIZADO AUTOMÁTICO (Autoplay)
+            // -------------------------------------------------------------
+            const AUTOPLAY_INTERVAL = 3500;
+            let autoplayTimer = null;
+            let restartTimer = null;
+            let isHovered = false;
+            let isPointerDown = false;
 
-    window.addEventListener("pointerup", endDrag);
-    window.addEventListener("pointercancel", endDrag);
+            function startAutoplay() {
+                stopAutoplay();
+                if (isHovered || isPointerDown) return;
+                autoplayTimer = setInterval(() => {
+                    nextSlide();
+                }, AUTOPLAY_INTERVAL);
+            }
 
-    // Navegación con teclado (Flechas Izquierda / Derecha)
-    carouselWrapper.setAttribute("tabindex", "0");
-    carouselWrapper.addEventListener("keydown", (e) => {
-        if (e.key === "ArrowLeft") {
-            prevSlide();
-            restartAutoplay();
-        } else if (e.key === "ArrowRight") {
-            nextSlide();
-            restartAutoplay();
-        }
-    });
+            function stopAutoplay() {
+                if (autoplayTimer) {
+                    clearInterval(autoplayTimer);
+                    autoplayTimer = null;
+                }
+                if (restartTimer) {
+                    clearTimeout(restartTimer);
+                    restartTimer = null;
+                }
+            }
 
-    // Reajuste responsivo al cambiar tamaño de pantalla
-    window.addEventListener("resize", () => {
-        updatePosition(false);
-    });
+            function restartAutoplay(delay = 3000) {
+                stopAutoplay();
+                    restartTimer = setTimeout(() => {
+                        if (!isHovered && !isPointerDown) {
+                            startAutoplay();
+                        }
+                    }, delay);
+                }
 
-    // Inicialización de posición y arranque automático
-    updatePosition(false);
-    startAutoplay();
+                    const hoverTarget = section || carouselWrapper;
+                    hoverTarget.addEventListener("mouseenter", () => {
+                        isHovered = true;
+                        stopAutoplay();
+                    });
 
-    // Reasegurar centrado cuando todos los recursos y fuentes terminen de cargar
-    window.addEventListener("load", () => {
-        updatePosition(false);
-    });
-}
+                        hoverTarget.addEventListener("mouseleave", () => {
+                            isHovered = false;
+                            startAutoplay();
+                        });
 
-// Inicializar el carrusel cuando el DOM esté listo
-if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initProyectosCarousel);
-} else {
-    initProyectosCarousel();
-}
+                        document.addEventListener("visibilitychange", () => {
+                            if (document.hidden) {
+                                stopAutoplay();
+                            } else {
+                                startAutoplay();
+                            }
+                        });
+
+                        // -------------------------------------------------------------
+                        // DESLIZADO MANUAL (Mouse Drag & Touch Swipe con Pointer Events)
+                        // -------------------------------------------------------------
+                        let startX = 0;
+                        let startY = 0;
+                        let currentDragOffset = 0;
+                        let isDragging = false;
+                        let wasDragging = false;
+                        let baseTranslate = 0;
+                        let dragStartTime = 0;
+
+                        viewport.addEventListener("pointerdown", (e) => {
+                            if (e.button !== undefined && e.button !== 0) return;
+                            if (e.target.closest("a")) return;
+
+                            isPointerDown = true;
+                            isAnimating = false;
+                            clearTimeout(animationTimeout);
+                            wasDragging = false;
+                            isDragging = false;
+                            startX = e.clientX;
+                            startY = e.clientY;
+                            currentDragOffset = 0;
+                            dragStartTime = Date.now();
+                            baseTranslate = getCenterOffset(currentIndex);
+
+                            stopAutoplay();
+                        });
+
+                        window.addEventListener("pointermove", (e) => {
+                            if (!isPointerDown) return;
+
+                            const diffX = e.clientX - startX;
+                            const diffY = e.clientY - startY;
+
+                            if (!isDragging) {
+                                if (Math.abs(diffX) > 8 && Math.abs(diffX) > Math.abs(diffY)) {
+                                    isDragging = true;
+                                    wasDragging = true;
+                                    viewport.classList.add("is-dragging");
+                                    track.style.transition = "none";
+                                }
+                            }
+
+                            if (isDragging) {
+                                currentDragOffset = diffX;
+                                track.style.transform = `translateX(${baseTranslate + diffX}px)`;
+                                if (e.cancelable) e.preventDefault();
+                            }
+                        });
+
+                            function endDrag() {
+                                if (!isPointerDown) return;
+                                isPointerDown = false;
+                                viewport.classList.remove("is-dragging");
+
+                                if (isDragging) {
+                                    const dragTime = Date.now() - dragStartTime;
+                                    const isFlick = dragTime < 280 && Math.abs(currentDragOffset) > 25;
+                                    const threshold = 50;
+
+                                    if (currentDragOffset < -threshold || (isFlick && currentDragOffset < 0)) {
+                                        nextSlide();
+                                    } else if (currentDragOffset > threshold || (isFlick && currentDragOffset > 0)) {
+                                        prevSlide();
+                                    } else {
+                                        updatePosition(true);
+                                    }
+
+                                    setTimeout(() => {
+                                        isDragging = false;
+                                        wasDragging = false;
+                                    }, 100);
+                                }
+
+                                restartAutoplay();
+                            }
+
+                            window.addEventListener("pointerup", endDrag);
+                            window.addEventListener("pointercancel", endDrag);
+
+                            // Navegación con teclado (Flechas Izquierda / Derecha)
+                            carouselWrapper.setAttribute("tabindex", "0");
+                            carouselWrapper.addEventListener("keydown", (e) => {
+                                if (e.key === "ArrowLeft") {
+                                    prevSlide();
+                                    restartAutoplay();
+                                } else if (e.key === "ArrowRight") {
+                                    nextSlide();
+                                    restartAutoplay();
+                                }
+                            });
+
+                            // Reajuste responsivo al cambiar tamaño de pantalla
+                            window.addEventListener("resize", () => {
+                                updatePosition(false);
+                            });
+
+                            // Inicialización de posición y arranque automático
+                            updatePosition(false);
+                            startAutoplay();
+
+                            window.addEventListener("load", () => {
+                                updatePosition(false);
+                            });
+                        }
+
+                        // Inicializar el carrusel cuando el DOM esté listo
+                        if (document.readyState === "loading") {
+                            document.addEventListener("DOMContentLoaded", initProyectosCarousel);
+                        } else {
+                            initProyectosCarousel();
+                        }
