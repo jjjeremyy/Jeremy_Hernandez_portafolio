@@ -270,21 +270,6 @@ if (document.readyState === "loading") {
         const preview = document.createElement("div");
         preview.className = "proyecto-preview";
 
-        if (project.language) {
-            const langBadge = document.createElement("span");
-            langBadge.className = "proyecto-lang";
-
-            const dot = document.createElement("span");
-            dot.className = "proyecto-lang-dot";
-
-            const langText = document.createElement("span");
-            langText.textContent = project.language;
-
-            langBadge.appendChild(dot);
-            langBadge.appendChild(langText);
-            preview.appendChild(langBadge);
-        }
-
         const details = document.createElement("div");
         details.className = "proyecto-detalles";
 

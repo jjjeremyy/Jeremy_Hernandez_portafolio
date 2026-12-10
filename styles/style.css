@@ -314,29 +314,6 @@ h2 {
     pointer-events: none;
 }
 
-.proyecto-lang {
-    position: relative;
-    z-index: 1;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 12px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.72);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    color: var(--color-principal);
-    font-size: 0.78rem;
-    font-weight: 500;
-}
-
-.proyecto-lang-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--color-principal);
-}
-
 .proyecto-detalles {
     padding: 18px 6px 2px;
 }
