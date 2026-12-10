@@ -13,6 +13,12 @@
 html {
     scroll-behavior: smooth;
     scroll-padding-top: 90px;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+img {
+    max-width: 100%;
 }
 
 html,
@@ -37,7 +43,7 @@ body {
 main {
     max-width: 1100px;
     margin: 0 auto;
-    padding: 0 24px;
+    padding: 0 max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px));
 }
 
 /* CORTINA DE ENTRADA Y PROGRESO DE SCROLL */
@@ -191,6 +197,7 @@ main {
 
     background: var(--color-fondo);
     min-height: 100vh;
+    min-height: 100svh;
     display: grid;
     place-items: center;
     align-content: center;
@@ -239,6 +246,8 @@ main {
 }
 
 .hero h1 {
+    max-width: 100%;
+    text-wrap: balance;
     font-family: var(--display);
     font-weight: 800;
     font-size: clamp(2.8rem, 7vw, 7.6rem);
@@ -256,6 +265,8 @@ main {
 
 .hero-line-inner {
     display: inline-block;
+    max-width: 100%;
+    text-align: center;
     transform: translateY(110%);
     opacity: 0;
 }
@@ -309,6 +320,7 @@ h2 {
 
 .section-proyectos {
     min-height: 100vh;
+    min-height: 100svh;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -506,6 +518,7 @@ h2 {
 
 .proyecto-meta {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
@@ -684,6 +697,7 @@ h2 {
 
 .section-sobre-mi {
     min-height: 100vh;
+    min-height: 100svh;
     display: grid;
     grid-template-columns: minmax(260px, 370px) 1fr;
     align-items: center;
@@ -851,7 +865,7 @@ h2 {
     transform: translateY(-2px);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 980px) {
     .section-sobre-mi {
         min-height: auto;
         grid-template-columns: 1fr;
@@ -860,12 +874,8 @@ h2 {
     }
 
     .sobre-mi-media {
-        max-width: 320px;
+        width: min(100%, 340px);
         margin: 0 auto;
-    }
-
-    .sobre-mi-highlights {
-        grid-template-columns: 1fr;
     }
 }
 
@@ -873,6 +883,7 @@ h2 {
 
 .trayectoria {
     min-height: 100vh;
+    min-height: 100svh;
     max-width: 960px;
     margin: 0 auto;
     padding: 96px 0;
@@ -1078,6 +1089,7 @@ h2 {
 
 .timeline-meta {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
@@ -1167,7 +1179,8 @@ h2 {
 
 .section-contacto {
     text-align: center;
-    height: 50vh;
+    min-height: 50vh;
+    min-height: 50svh;
 }
 
 .section-contacto a.mail {
@@ -1261,7 +1274,347 @@ h2 {
 
 footer {
     text-align: center;
-    height: 40px;
+    min-height: 40px;
+    padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px));
     color: var(--color-seconday);
     font-size: 0.9rem;
+}
+
+/* ==========================================================================
+   RESPONSIVE: pantallas grandes, tablet, móvil, táctil y accesibilidad
+   ========================================================================== */
+
+/* Pantallas grandes (portátiles anchos, monitores 2K / 4K) */
+@media (min-width: 1500px) {
+    main,
+    .proyectos-header {
+        max-width: 1240px;
+    }
+
+    .carousel-wrapper {
+        --card-w: clamp(390px, 26vw, 460px);
+        --card-gap: 32px;
+    }
+}
+
+/* Tablet: carrusel con tarjetas laterales asomando */
+@media (min-width: 769px) and (max-width: 1024px) {
+    .carousel-wrapper {
+        --card-w: clamp(260px, 38vw, 340px);
+        --card-gap: 22px;
+    }
+
+    .carousel-viewport {
+        width: 100%;
+    }
+}
+
+/* Título de portada: tamaño mínimo en tablet y ajuste en móvil */
+@media (min-width: 561px) {
+    .hero h1 {
+        font-size: clamp(3.4rem, 7vw, 7.6rem);
+    }
+}
+
+@media (max-width: 560px) {
+    .hero h1 {
+        /* "Hernández Fraga" salta a dos líneas si no cabe */
+        font-size: clamp(2.6rem, 14vw, 3.6rem);
+    }
+}
+
+/* Móvil y tablet pequeña */
+@media (max-width: 768px) {
+    html {
+        scroll-padding-top: 76px;
+    }
+
+    .hero {
+        padding: 84px 20px 48px;
+    }
+
+    .proyectos-header {
+        gap: 12px;
+    }
+
+    .section-contacto {
+        min-height: auto;
+        padding: 56px 0 32px;
+    }
+
+    .section-contacto h2 {
+        margin-bottom: 28px;
+    }
+
+    .section-contacto a.mail {
+        font-size: clamp(0.9rem, 4.6vw, 2.2rem);
+        padding: 12px 20px;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+
+    .social-links {
+        gap: 12px 22px;
+        margin-top: 24px;
+    }
+
+    .social-links a {
+        padding: 8px 2px 4px;
+    }
+}
+
+@media (max-width: 640px) {
+    .section-sobre-mi {
+        padding: 48px 0;
+        gap: 32px;
+    }
+
+    .sobre-mi-highlights {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    /* La navbar cabe en 320 px y, si no, se desplaza horizontalmente */
+    .navbar {
+        top: calc(env(safe-area-inset-top, 0px) + 10px);
+        gap: 2px;
+        padding: 5px;
+        max-width: calc(100% - 20px);
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .navbar::-webkit-scrollbar {
+        display: none;
+    }
+
+    .navbar a {
+        font-size: clamp(0.72rem, 3.4vw, 0.86rem);
+        padding: 9px clamp(6px, 2.2vw, 14px);
+    }
+
+    .navbar a:focus-visible {
+        outline-offset: -2px;
+    }
+}
+
+@media (max-width: 480px) {
+    main {
+        padding-left: max(18px, env(safe-area-inset-left, 0px));
+        padding-right: max(18px, env(safe-area-inset-right, 0px));
+    }
+
+    .proyectos-header {
+        padding: 0 18px;
+    }
+
+    .carousel-wrapper {
+        --card-w: clamp(236px, 78vw, 300px);
+        --card-gap: 14px;
+    }
+
+    .proyecto-card {
+        padding: 14px 14px 18px;
+        border-radius: 22px;
+    }
+
+    .proyecto-preview {
+        height: 160px;
+    }
+
+    .trayectoria-tabs {
+        max-width: 100%;
+    }
+
+    .trayectoria-tab {
+        padding: 8px 14px;
+        font-size: 0.85rem;
+    }
+
+    .timeline-card {
+        padding: 16px 16px;
+        border-radius: 18px;
+    }
+
+    .habilidades-container span {
+        padding: 8px 14px;
+        font-size: 0.85rem;
+    }
+}
+
+/* Móvil en horizontal (poca altura) */
+@media (max-height: 520px) and (orientation: landscape) {
+    .hero,
+    .section-proyectos,
+    .section-sobre-mi,
+    .trayectoria {
+        min-height: auto;
+    }
+
+    .hero {
+        padding-top: 84px;
+        padding-bottom: 48px;
+    }
+
+    .section-proyectos {
+        padding: 56px 0;
+    }
+}
+
+/* Dispositivos táctiles: zonas de toque más grandes */
+@media (pointer: coarse) {
+    .carousel-btn {
+        width: 48px;
+        height: 48px;
+    }
+
+    .carousel-dot {
+        position: relative;
+    }
+
+    .carousel-dot::after {
+        content: "";
+        position: absolute;
+        inset: -14px -5px;
+    }
+
+    .proyecto-link {
+        padding: 8px 12px;
+    }
+}
+
+/* Dispositivos sin hover: evita que los efectos se queden "pegados" tras tocar */
+@media (hover: none) {
+    .navbar a:hover:not(.active) {
+        background: transparent;
+        color: var(--color-seconday);
+    }
+
+    .github-profile-link:hover {
+        background: var(--color-fondo-container);
+        color: var(--color-seconday);
+        border-color: rgba(31, 58, 46, 0.1);
+        transform: none;
+    }
+
+    .proyecto-card:hover:not(.is-active) {
+        opacity: 0.72;
+        transform: scale(0.88) rotate(0deg);
+    }
+
+    .carousel-btn:hover:not(:disabled) {
+        background: var(--color-fondo-container);
+        color: var(--color-principal);
+        border-color: rgba(31, 58, 46, 0.12);
+        transform: none;
+        box-shadow: 0 8px 20px -6px rgba(31, 58, 46, 0.16);
+    }
+
+    .carousel-btn:active:not(:disabled) {
+        transform: scale(0.94);
+    }
+
+    .carousel-dot:hover:not(.is-active) {
+        background: rgba(31, 58, 46, 0.2);
+    }
+
+    .proyecto-link:hover {
+        background: rgba(31, 58, 46, 0.06);
+        color: var(--color-principal);
+    }
+
+    .sobre-mi-media:hover::before {
+        transform: rotate(-3deg);
+    }
+
+    .sobre-mi-media:hover .imagenSobreMi {
+        transform: none;
+    }
+
+    .highlight-card:hover {
+        transform: none;
+        border-color: var(--border-blanco);
+    }
+
+    .habilidades-container span:hover {
+        background: var(--color-fondo-container);
+        color: var(--color-principal);
+        border-color: rgba(31, 58, 46, 0.08);
+        transform: none;
+    }
+
+    .timeline-item:hover .timeline-node {
+        transform: none;
+    }
+
+    .timeline-item:not(.is-current):hover .timeline-node {
+        border-color: var(--color-seconday);
+    }
+
+    .timeline-item:hover .timeline-year {
+        color: rgba(31, 58, 46, 0.08);
+    }
+
+    .timeline-item:hover .timeline-card {
+        transform: none;
+        border-color: rgba(31, 58, 46, 0.08);
+        box-shadow: 0 12px 30px -18px rgba(31, 58, 46, 0.18);
+    }
+
+    .section-contacto a.mail:hover {
+        transform: none;
+        box-shadow: var(--shadow);
+    }
+
+    .section-contacto a.mail:active {
+        transform: scale(0.98);
+    }
+
+    .social-links a:hover {
+        color: var(--color-seconday);
+        transform: none;
+    }
+
+    .social-links a:hover::after {
+        transform: scaleX(0);
+    }
+}
+
+/* Accesibilidad: respeta "reducir movimiento" del sistema */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    .intro-overlay {
+        display: none;
+    }
+
+    .navbar {
+        animation: none;
+    }
+
+    .hero-ambient,
+    .proyecto-card.is-skeleton .proyecto-preview,
+    .skeleton-line {
+        animation: none;
+    }
+
+    .hero-line-inner,
+    .hero-subtitle {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
+
+    .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+
+    .timeline-item {
+        animation: none;
+    }
 }

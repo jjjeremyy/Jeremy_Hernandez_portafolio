@@ -523,10 +523,12 @@ if (document.readyState === "loading") {
             let restartTimer = null;
             let isHovered = false;
             let isPointerDown = false;
+            let isInView = true;
+            const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
             function startAutoplay() {
                 stopAutoplay();
-                if (isHovered || isPointerDown) return;
+                if (prefersReducedMotion || !isInView || isHovered || isPointerDown) return;
                 autoplayTimer = setInterval(() => {
                     nextSlide();
                 }, AUTOPLAY_INTERVAL);
@@ -553,15 +555,31 @@ if (document.readyState === "loading") {
                 }
 
                     const hoverTarget = section || carouselWrapper;
-                    hoverTarget.addEventListener("mouseenter", () => {
+                    // Solo el ratón pausa el autoplay: en móvil un toque emula "mouseenter" y lo dejaba parado
+                    hoverTarget.addEventListener("pointerenter", (e) => {
+                        if (e.pointerType !== "mouse") return;
                         isHovered = true;
                         stopAutoplay();
                     });
 
-                        hoverTarget.addEventListener("mouseleave", () => {
+                        hoverTarget.addEventListener("pointerleave", (e) => {
+                            if (e.pointerType !== "mouse") return;
                             isHovered = false;
                             startAutoplay();
                         });
+
+                        // Pausar el autoplay cuando el carrusel no está en pantalla (ahorra batería en móvil)
+                        if ("IntersectionObserver" in window) {
+                            isInView = false;
+                            new IntersectionObserver((entries) => {
+                                isInView = entries[0].isIntersecting;
+                                if (isInView) {
+                                    startAutoplay();
+                                } else {
+                                    stopAutoplay();
+                                }
+                            }, { threshold: 0.2 }).observe(carouselWrapper);
+                        }
 
                         document.addEventListener("visibilitychange", () => {
                             if (document.hidden) {
