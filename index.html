@@ -18,7 +18,6 @@
         <a href="#proyectos">Proyectos</a>
         <a href="#sobre-mi">Sobre mí</a>
         <a href="#trayectoria">Trayectoria</a>
-        <a href="#herramientas">Herramientas</a>
         <a href="#contacto">Contacto</a>
     </nav>
 
@@ -45,149 +44,178 @@
                 </a>
             </div>
 
-                    <div class="carousel-wrapper" id="proyectosCarousel">
-                        <div class="carousel-viewport" id="carouselViewport">
-                            <div class="carousel-track" id="carouselTrack" aria-live="polite">
-                                <article class="proyecto-card is-skeleton" aria-hidden="true">
-                                    <div class="proyecto-preview"></div>
-                                    <div class="proyecto-detalles">
-                                        <div class="skeleton-line skeleton-title"></div>
-                                        <div class="skeleton-line skeleton-text"></div>
-                                    </div>
-                                </article>
-                                <article class="proyecto-card is-active is-skeleton" aria-hidden="true">
-                                    <div class="proyecto-preview"></div>
-                                    <div class="proyecto-detalles">
-                                        <div class="skeleton-line skeleton-title"></div>
-                                        <div class="skeleton-line skeleton-text"></div>
-                                    </div>
-                                </article>
-                                <article class="proyecto-card is-skeleton" aria-hidden="true">
-                                    <div class="proyecto-preview"></div>
-                                    <div class="proyecto-detalles">
-                                        <div class="skeleton-line skeleton-title"></div>
-                                        <div class="skeleton-line skeleton-text"></div>
-                                    </div>
-                                </article>
+            <div class="carousel-wrapper" id="proyectosCarousel">
+                <div class="carousel-viewport" id="carouselViewport">
+                    <div class="carousel-track" id="carouselTrack" aria-live="polite">
+                        <article class="proyecto-card is-skeleton" aria-hidden="true">
+                            <div class="proyecto-preview"></div>
+                            <div class="proyecto-detalles">
+                                <div class="skeleton-line skeleton-title"></div>
+                                <div class="skeleton-line skeleton-text"></div>
                             </div>
-                        </div>
+                        </article>
+                        <article class="proyecto-card is-active is-skeleton" aria-hidden="true">
+                            <div class="proyecto-preview"></div>
+                            <div class="proyecto-detalles">
+                                <div class="skeleton-line skeleton-title"></div>
+                                <div class="skeleton-line skeleton-text"></div>
+                            </div>
+                        </article>
+                        <article class="proyecto-card is-skeleton" aria-hidden="true">
+                            <div class="proyecto-preview"></div>
+                            <div class="proyecto-detalles">
+                                <div class="skeleton-line skeleton-title"></div>
+                                <div class="skeleton-line skeleton-text"></div>
+                            </div>
+                        </article>
                     </div>
+                </div>
+            </div>
 
-                    <div class="carousel-controls">
-                        <button class="carousel-btn prev-btn" id="carouselPrevBtn" aria-label="Proyecto anterior">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <line x1="19" y1="12" x2="5" y2="12"></line>
-                                <polyline points="12 19 5 12 12 5"></polyline>
-                            </svg>
-                        </button>
-                        <button class="carousel-btn next-btn" id="carouselNextBtn" aria-label="Siguiente proyecto">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <line x1="5" y1="12" x2="19" y2="12"></line>
-                                <polyline points="12 5 19 12 12 19"></polyline>
-                            </svg>
-                        </button>
-                    </div>
+            <div class="carousel-controls">
+                <button class="carousel-btn prev-btn" id="carouselPrevBtn" aria-label="Proyecto anterior">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
+                    </svg>
+                </button>
+                <button class="carousel-btn next-btn" id="carouselNextBtn" aria-label="Siguiente proyecto">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                        <polyline points="12 5 19 12 12 19"></polyline>
+                    </svg>
+                </button>
+            </div>
 
-                    <div class="carousel-indicators" id="carouselIndicators"></div>
+            <div class="carousel-indicators" id="carouselIndicators"></div>
         </section>
 
         <section id="sobre-mi" class="section-sobre-mi">
-
-            <div>
-                <img src="galeria/Jeremy.jpg" class="imagenSobreMi">
+            <div class="sobre-mi-media">
+                <div class="sobre-mi-frame">
+                    <img src="galeria/Jeremy.jpg" alt="Retrato de Jeremy S. Hernández Fraga" class="imagenSobreMi"
+                        loading="lazy">
+                </div>
             </div>
 
             <div class="sobre-mi-content">
-                <h2>Sobre mí</h2>
-                <p>
-                    Me gusta la programación, la creatividad i
-                    crear proyectosgusta la programación,
-                    gusta la programación,
-                    gusta la programación, gusta la programación,
-                    gusta la programación,
+                <h2>Conóceme</h2>
+                <p class="sobre-mi-lead">
+                    Soy estudiante de Desarrollo de Aplicaciones Multiplataforma con base técnica en instalaciones
+                    eléctricas y automáticas.
+                </p>
+                <p class="sobre-mi-text">
+                    Me apasiona la programación, la creatividad y convertir ideas en proyectos funcionales y bien
+                    cuidados. Vengo del mundo de la electricidad y los automatismos, lo que me dio una mentalidad
+                    lógica
+                    y resolutiva, mientras que mi experiencia trabajando en equipo me ha enseñado a adaptarme rápido
+                    y
+                    cuidar cada detalle.
                 </p>
 
-                <div class="habilidades-container">
-                    <span>Habilidad 1</span>
-                    <span>Habilidad 2</span>
-                    <span>Habilidad 3</span>
-                    <span>Habilidad 4</span>
-                    <span>Habilidad 5</span>
+                <div class="sobre-mi-highlights">
+                    <div class="highlight-card">
+                        <span class="highlight-label">Formación actual</span>
+                        <strong>Grado Superior DAM</strong>
+                    </div>
+                    <div class="highlight-card">
+                        <span class="highlight-label">Base técnica</span>
+                        <strong>Electricidad y Automatismos</strong>
+                    </div>
+                    <div class="highlight-card">
+                        <span class="highlight-label">Enfoque</span>
+                        <strong>Código, diseño y aprendizaje</strong>
+                    </div>
+                </div>
+
+                <div class="sobre-mi-skills-block">
+                    <span class="skills-title">Fortalezas e intereses</span>
+                    <div class="habilidades-container">
+                        <span>Desarrollo Web</span>
+                        <span>Java &amp; POO</span>
+                        <span>JavaScript</span>
+                        <span>Bases de Datos</span>
+                        <span>Automatismos</span>
+                        <span>Trabajo en equipo</span>
+                    </div>
                 </div>
             </div>
         </section>
 
         <section id="trayectoria" class="trayectoria">
+            <div class="trayectoria-header">
+                <h2>Mi trayectoria</h2>
+                <p class="trayectoria-subtitle">Formación técnica y experiencia que dan forma a mi perfil.</p>
 
-            <h2>Mi trayectoria</h2>
-
-            <div class="cards">
-
-                <article class="card">
-
-                    <button class="card-header" aria-expanded="false">
-                        <div>
-                            <h2>Experiencia</h2>
-                        </div>
-
-                        <span class="icon">+</span>
+                <div class="trayectoria-tabs" role="tablist" aria-label="Filtrar trayectoria">
+                    <span class="trayectoria-tab-glider" aria-hidden="true"></span>
+                    <button class="trayectoria-tab is-active" role="tab" aria-selected="true" data-filter="all">
+                        Todos
                     </button>
+                    <button class="trayectoria-tab" role="tab" aria-selected="false" data-filter="estudios">
+                        Estudios
+                    </button>
+                    <button class="trayectoria-tab" role="tab" aria-selected="false" data-filter="experiencia">
+                        Experiencia
+                    </button>
+                </div>
+            </div>
 
-                    <div class="card-content">
-                        <div class="card-content-inner">
-
-                            <div class="item">
-                                <span>2023 - Actualidad</span>
-                                <h3> Restaurante Merlet</h3>
-                                <p>Ayudande de camarero</p>
-                            </div>
+            <div class="timeline" id="trayectoriaTimeline">
+                <article class="timeline-item is-current" data-category="estudios">
+                    <div class="timeline-card">
+                        <div class="timeline-meta">
+                            <span class="timeline-date">2025 — Actualidad</span>
+                            <span class="timeline-tag tag-estudios">Estudios</span>
                         </div>
+                        <h3>Grado Superior DAM</h3>
+                        <p>Desarrollo de Aplicaciones Multiplataforma.</p>
                     </div>
-
+                    <div class="timeline-node" aria-hidden="true"></div>
+                    <div class="timeline-year" aria-hidden="true">2025</div>
                 </article>
 
-                <article class="card">
-
-                    <button class="card-header" aria-expanded="false">
-                        <div>
-                            <h2>Estudios</h2>
+                <article class="timeline-item is-current" data-category="experiencia">
+                    <div class="timeline-card">
+                        <div class="timeline-meta">
+                            <span class="timeline-date">2023 — Actualidad</span>
+                            <span class="timeline-tag tag-experiencia">Experiencia</span>
                         </div>
-                        <span class="icon">+</span>
-                    </button>
-
-                    <div class="card-content">
-                        <div class="card-content-inner">
-
-                            <div class="item">
-                                <span>2025 - Actualidad</span>
-                                <h3>Grado superior</h3>
-                                <p>Desarrollo de Aplicaciones Multiplataforma.</p>
-                            </div>
-
-                            <div class="item">
-                                <span>2023 - 2025</span>
-                                <h3>Grado medio</h3>
-                                <p>Instalaciones electricas y atomaticas</p>
-                            </div>
-
-                            <div class="item">
-                                <span>2019 - 2023
-                                </span>
-                                <h3>ESO</h3>
-                                <p>Esducación secondaria obligatoria</p>
-                            </div>
-
-                        </div>
+                        <h3>Restaurante Merlet</h3>
+                        <p>Ayudante de camarero.</p>
                     </div>
+                    <div class="timeline-node" aria-hidden="true"></div>
+                    <div class="timeline-year" aria-hidden="true">2023</div>
+                </article>
 
+                <article class="timeline-item" data-category="estudios">
+                    <div class="timeline-card">
+                        <div class="timeline-meta">
+                            <span class="timeline-date">2023 — 2025</span>
+                            <span class="timeline-tag tag-estudios">Estudios</span>
+                        </div>
+                        <h3>Grado Medio</h3>
+                        <p>Instalaciones Eléctricas y Automáticas.</p>
+                    </div>
+                    <div class="timeline-node" aria-hidden="true"></div>
+                    <div class="timeline-year" aria-hidden="true">2023</div>
+                </article>
+
+                <article class="timeline-item" data-category="estudios">
+                    <div class="timeline-card">
+                        <div class="timeline-meta">
+                            <span class="timeline-date">2019 — 2023</span>
+                            <span class="timeline-tag tag-estudios">Estudios</span>
+                        </div>
+                        <h3>ESO</h3>
+                        <p>Educación Secundaria Obligatoria.</p>
+                    </div>
+                    <div class="timeline-node" aria-hidden="true"></div>
+                    <div class="timeline-year" aria-hidden="true">2019</div>
                 </article>
             </div>
-        </section>
-
-        <section id="herramientas" class="section-herramientas">
-            <h2>Herramientas</h2>
         </section>
 
         <section id="contacto" class="section-contacto">

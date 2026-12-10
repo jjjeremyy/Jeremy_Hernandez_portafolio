@@ -1,23 +1,74 @@
-const cards = document.querySelectorAll(".trayectoria .card");
+/* ==========================================================================
+   MI TRAYECTORIA (Línea temporal minimalista con filtro por categoría)
+   ========================================================================== */
 
-cards.forEach(card => {
+function initTrayectoriaTimeline() {
+    const tabsContainer = document.querySelector(".trayectoria-tabs");
+    const glider = document.querySelector(".trayectoria-tab-glider");
+    const tabs = Array.from(document.querySelectorAll(".trayectoria-tab"));
+    const items = Array.from(document.querySelectorAll("#trayectoriaTimeline .timeline-item"));
 
-    const button = card.querySelector(".card-header");
-    const icon = card.querySelector(".icon");
+    if (!tabs.length || !items.length) return;
 
-    button.addEventListener("click", () => {
+    function moveGlider(activeTab) {
+        if (!glider || !activeTab) return;
+        glider.style.width = `${activeTab.offsetWidth}px`;
+        glider.style.transform = `translateX(${activeTab.offsetLeft}px)`;
+    }
 
-        const isActive = card.classList.contains("active");
+    function applyFilter(filter) {
+        let visibleIndex = 0;
 
-        card.classList.toggle("active");
+        items.forEach(item => {
+            const matches = filter === "all" || item.dataset.category === filter;
+            item.classList.toggle("is-hidden", !matches);
+            item.classList.remove("is-left", "is-right");
 
-        icon.textContent = isActive ? "+" : "−";
+            if (matches) {
+                item.classList.add(visibleIndex % 2 === 0 ? "is-left" : "is-right");
+                item.style.animationDelay = `${visibleIndex * 70}ms`;
+                visibleIndex += 1;
+            }
+        });
+    }
 
-        button.setAttribute("aria-expanded", String(!isActive));
+    tabs.forEach(tab => {
+        tab.addEventListener("click", () => {
+            const filter = tab.dataset.filter || "all";
 
+            tabs.forEach(t => {
+                const isActive = t === tab;
+                t.classList.toggle("is-active", isActive);
+                t.setAttribute("aria-selected", String(isActive));
+            });
+
+            moveGlider(tab);
+            applyFilter(filter);
+        });
     });
 
-});
+    const initialTab = tabs.find(t => t.classList.contains("is-active")) || tabs[0];
+    applyFilter(initialTab.dataset.filter || "all");
+    moveGlider(initialTab);
+
+    window.addEventListener("resize", () => {
+        const currentTab = tabs.find(t => t.classList.contains("is-active")) || tabs[0];
+        moveGlider(currentTab);
+    });
+
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+            const currentTab = tabs.find(t => t.classList.contains("is-active")) || tabs[0];
+            moveGlider(currentTab);
+        });
+    }
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initTrayectoriaTimeline);
+} else {
+    initTrayectoriaTimeline();
+}
 
 /* ==========================================================================
    CARRUSEL DE PROYECTOS CONECTADO A LA API DE GITHUB
