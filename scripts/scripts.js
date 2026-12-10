@@ -690,30 +690,24 @@ if (document.readyState === "loading") {
    ========================================================================== */
 
 function initSiteAnimations() {
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const introOverlay = document.getElementById("introOverlay");
     const scrollProgress = document.getElementById("scrollProgress");
     const hero = document.querySelector(".hero");
     const navLinks = Array.from(document.querySelectorAll('.navbar a[href^="#"]'));
 
     // 1. Cortina de entrada minimalista + entrada escalonada del Hero
-    if (prefersReducedMotion) {
-        if (introOverlay) introOverlay.style.display = "none";
+    setTimeout(() => {
         document.body.classList.add("is-entered");
-    } else {
-        setTimeout(() => {
-            document.body.classList.add("is-entered");
-            if (introOverlay) {
-                introOverlay.classList.add("is-done");
-                setTimeout(() => {
-                    introOverlay.style.display = "none";
-                }, 800);
-            }
-        }, 820);
-    }
+        if (introOverlay) {
+            introOverlay.classList.add("is-done");
+            setTimeout(() => {
+                introOverlay.style.display = "none";
+            }, 800);
+        }
+    }, 850);
 
     // 2. Paralaje sutil en el resplandor ambiental del Hero
-    if (hero && !prefersReducedMotion) {
+    if (hero) {
         let rafPending = false;
         let targetX = 0;
         let targetY = 0;
@@ -742,54 +736,7 @@ function initSiteAnimations() {
         });
     }
 
-    // 3. Barra de progreso superior + enlace activo en la navbar al hacer scroll
-    const sections = navLinks
-        .map(link => {
-            const id = link.getAttribute("href").slice(1);
-            const el = document.getElementById(id);
-            return el ? { link, el } : null;
-        })
-        .filter(Boolean);
-
-    let scrollRaf = false;
-
-    function updateScrollUI() {
-        scrollRaf = false;
-        const scrollTop = window.scrollY || window.pageYOffset;
-        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-
-        if (scrollProgress && maxScroll > 0) {
-            const ratio = Math.min(1, Math.max(0, scrollTop / maxScroll));
-            scrollProgress.style.transform = `scaleX(${ratio})`;
-        }
-
-        if (sections.length) {
-            const triggerY = scrollTop + window.innerHeight * 0.35;
-            let activeItem = null;
-
-            sections.forEach(item => {
-                if (triggerY >= item.el.offsetTop) {
-                    activeItem = item;
-                }
-            });
-
-            navLinks.forEach(link => link.classList.remove("active"));
-            if (activeItem) {
-                activeItem.link.classList.add("active");
-            }
-        }
-    }
-
-    window.addEventListener("scroll", () => {
-        if (!scrollRaf) {
-            scrollRaf = true;
-            requestAnimationFrame(updateScrollUI);
-        }
-    }, { passive: true });
-
-    updateScrollUI();
-
-    // 4. Aparición suave al hacer scroll (IntersectionObserver)
+    // 3. Aparición suave al hacer scroll (IntersectionObserver + respaldo por scroll)
     const revealSelectors = [
         ".proyectos-header",
         ".carousel-wrapper",
@@ -811,34 +758,91 @@ function initSiteAnimations() {
         if (idx === 2) card.classList.add("reveal-delay-3");
     });
 
-    if (prefersReducedMotion || !("IntersectionObserver" in window)) {
-        revealElements.forEach(el => el.classList.add("is-visible"));
-        return;
+    function revealTarget(target) {
+        if (target.classList.contains("is-visible") || !target.classList.contains("reveal")) return;
+        target.classList.add("is-visible");
+        setTimeout(() => {
+            target.classList.remove("reveal", "reveal-delay-1", "reveal-delay-2", "reveal-delay-3", "is-visible");
+        }, 1050);
     }
 
-    revealElements.forEach(el => el.classList.add("reveal"));
+    if ("IntersectionObserver" in window) {
+        revealElements.forEach(el => el.classList.add("reveal"));
 
-    const observer = new IntersectionObserver(
-        (entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    const target = entry.target;
-                    target.classList.add("is-visible");
-                    observer.unobserve(target);
+        const observer = new IntersectionObserver(
+            (entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        revealTarget(entry.target);
+                        observer.unobserve(entry.target);
+                    }
+                });
+            },
+            {
+                threshold: 0.08,
+                rootMargin: "0px 0px -30px 0px"
+            }
+        );
 
-                    setTimeout(() => {
-                        target.classList.remove("reveal", "reveal-delay-1", "reveal-delay-2", "reveal-delay-3", "is-visible");
-                    }, 1050);
+        revealElements.forEach(el => observer.observe(el));
+    }
+
+    // 4. Barra de progreso superior + enlace activo en la navbar + respaldo reveal
+    const sections = navLinks
+        .map(link => {
+            const id = link.getAttribute("href").slice(1);
+            const el = document.getElementById(id);
+            return el ? { link, el } : null;
+        })
+        .filter(Boolean);
+
+    let scrollRaf = false;
+
+    function updateScrollUI() {
+        scrollRaf = false;
+        const scrollTop = window.scrollY || window.pageYOffset;
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+
+        if (scrollProgress && maxScroll > 0) {
+            const ratio = Math.min(1, Math.max(0, scrollTop / maxScroll));
+            scrollProgress.style.transform = `scaleX(${ratio})`;
+        }
+
+        if (sections.length) {
+            const triggerLine = window.innerHeight * 0.35;
+            let activeItem = null;
+
+            sections.forEach(item => {
+                const top = item.el.getBoundingClientRect().top;
+                if (top <= triggerLine) {
+                    activeItem = item;
                 }
             });
-        },
-        {
-            threshold: 0.12,
-            rootMargin: "0px 0px -40px 0px"
-        }
-    );
 
-    revealElements.forEach(el => observer.observe(el));
+            navLinks.forEach(link => link.classList.remove("active"));
+            if (activeItem) {
+                activeItem.link.classList.add("active");
+            }
+        }
+
+        const revealLimit = window.innerHeight * 0.92;
+        revealElements.forEach(el => {
+            if (el.classList.contains("reveal") && !el.classList.contains("is-visible")) {
+                if (el.getBoundingClientRect().top <= revealLimit) {
+                    revealTarget(el);
+                }
+            }
+        });
+    }
+
+    window.addEventListener("scroll", () => {
+        if (!scrollRaf) {
+            scrollRaf = true;
+            requestAnimationFrame(updateScrollUI);
+        }
+    }, { passive: true });
+
+    updateScrollUI();
 }
 
 if (document.readyState === "loading") {
