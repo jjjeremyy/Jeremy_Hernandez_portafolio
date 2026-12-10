@@ -14,6 +14,16 @@
 </head>
 
 <body>
+    <!-- Cortina de entrada minimalista -->
+    <div class="intro-overlay" id="introOverlay" aria-hidden="true">
+        <div class="intro-inner">
+            <span class="intro-monogram">Jeremy H.</span>
+            <span class="intro-line"></span>
+        </div>
+    </div>
+
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
     <nav class="navbar">
         <a href="#proyectos">Proyectos</a>
         <a href="#sobre-mi">Sobre mí</a>
@@ -22,12 +32,18 @@
     </nav>
 
     <header class="hero" id="inicio">
-        <div>
-            <span>
-                <h1 class="tituloPortada">Jeremy S. Hernández Fraga</h1>
-            </span>
+        <div class="hero-ambient" aria-hidden="true"></div>
+        <div class="hero-content">
+            <h1 class="tituloPortada">
+                <span class="hero-line"><span class="hero-line-inner">Jeremy S.</span></span>
+                <span class="hero-line"><span class="hero-line-inner hero-line-delay">Hernández Fraga</span></span>
+            </h1>
+            <p class="hero-subtitle">Me gusta desarrollar nuevos proyectos, la creatividad y aprender</p>
         </div>
-        <p>Me gusta desarollar nuevos proyectos, la creatividad y aprender</p>
+        <a href="#proyectos" class="hero-scroll-hint" aria-label="Bajar a proyectos">
+            <span class="scroll-hint-text">Explorar</span>
+            <span class="scroll-hint-line" aria-hidden="true"></span>
+        </a>
     </header>
 
     <main>

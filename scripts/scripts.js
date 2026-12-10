@@ -684,3 +684,165 @@ if (document.readyState === "loading") {
                         } else {
                             initProyectosCarousel();
                         }
+
+/* ==========================================================================
+   ANIMACIONES DE ENTRADA, SCROLL REVEAL Y NAVEGACIÓN ACTIVA
+   ========================================================================== */
+
+function initSiteAnimations() {
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const introOverlay = document.getElementById("introOverlay");
+    const scrollProgress = document.getElementById("scrollProgress");
+    const hero = document.querySelector(".hero");
+    const navLinks = Array.from(document.querySelectorAll('.navbar a[href^="#"]'));
+
+    // 1. Cortina de entrada minimalista + entrada escalonada del Hero
+    if (prefersReducedMotion) {
+        if (introOverlay) introOverlay.style.display = "none";
+        document.body.classList.add("is-entered");
+    } else {
+        setTimeout(() => {
+            document.body.classList.add("is-entered");
+            if (introOverlay) {
+                introOverlay.classList.add("is-done");
+                setTimeout(() => {
+                    introOverlay.style.display = "none";
+                }, 800);
+            }
+        }, 820);
+    }
+
+    // 2. Paralaje sutil en el resplandor ambiental del Hero
+    if (hero && !prefersReducedMotion) {
+        let rafPending = false;
+        let targetX = 0;
+        let targetY = 0;
+
+        hero.addEventListener("pointermove", (e) => {
+            if (e.pointerType !== "mouse") return;
+            const rect = hero.getBoundingClientRect();
+            const relX = (e.clientX - rect.left) / rect.width - 0.5;
+            const relY = (e.clientY - rect.top) / rect.height - 0.5;
+            targetX = Math.round(relX * 36);
+            targetY = Math.round(relY * 28);
+
+            if (!rafPending) {
+                rafPending = true;
+                requestAnimationFrame(() => {
+                    hero.style.setProperty("--mx", `${targetX}px`);
+                    hero.style.setProperty("--my", `${targetY}px`);
+                    rafPending = false;
+                });
+            }
+        });
+
+        hero.addEventListener("mouseleave", () => {
+            hero.style.setProperty("--mx", "0px");
+            hero.style.setProperty("--my", "0px");
+        });
+    }
+
+    // 3. Barra de progreso superior + enlace activo en la navbar al hacer scroll
+    const sections = navLinks
+        .map(link => {
+            const id = link.getAttribute("href").slice(1);
+            const el = document.getElementById(id);
+            return el ? { link, el } : null;
+        })
+        .filter(Boolean);
+
+    let scrollRaf = false;
+
+    function updateScrollUI() {
+        scrollRaf = false;
+        const scrollTop = window.scrollY || window.pageYOffset;
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+
+        if (scrollProgress && maxScroll > 0) {
+            const ratio = Math.min(1, Math.max(0, scrollTop / maxScroll));
+            scrollProgress.style.transform = `scaleX(${ratio})`;
+        }
+
+        if (sections.length) {
+            const triggerY = scrollTop + window.innerHeight * 0.35;
+            let activeItem = null;
+
+            sections.forEach(item => {
+                if (triggerY >= item.el.offsetTop) {
+                    activeItem = item;
+                }
+            });
+
+            navLinks.forEach(link => link.classList.remove("active"));
+            if (activeItem) {
+                activeItem.link.classList.add("active");
+            }
+        }
+    }
+
+    window.addEventListener("scroll", () => {
+        if (!scrollRaf) {
+            scrollRaf = true;
+            requestAnimationFrame(updateScrollUI);
+        }
+    }, { passive: true });
+
+    updateScrollUI();
+
+    // 4. Aparición suave al hacer scroll (IntersectionObserver)
+    const revealSelectors = [
+        ".proyectos-header",
+        ".carousel-wrapper",
+        ".sobre-mi-media",
+        ".sobre-mi-content",
+        ".highlight-card",
+        ".trayectoria-header",
+        "#trayectoriaTimeline",
+        ".section-contacto h2",
+        ".section-contacto a.mail",
+        ".social-links"
+    ];
+
+    const revealElements = Array.from(document.querySelectorAll(revealSelectors.join(", ")));
+
+    document.querySelectorAll(".highlight-card").forEach((card, idx) => {
+        if (idx === 0) card.classList.add("reveal-delay-1");
+        if (idx === 1) card.classList.add("reveal-delay-2");
+        if (idx === 2) card.classList.add("reveal-delay-3");
+    });
+
+    if (prefersReducedMotion || !("IntersectionObserver" in window)) {
+        revealElements.forEach(el => el.classList.add("is-visible"));
+        return;
+    }
+
+    revealElements.forEach(el => el.classList.add("reveal"));
+
+    const observer = new IntersectionObserver(
+        (entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const target = entry.target;
+                    target.classList.add("is-visible");
+                    observer.unobserve(target);
+
+                    setTimeout(() => {
+                        target.classList.remove("reveal", "reveal-delay-1", "reveal-delay-2", "reveal-delay-3", "is-visible");
+                    }, 1050);
+                }
+            });
+        },
+        {
+            threshold: 0.12,
+            rootMargin: "0px 0px -40px 0px"
+        }
+    );
+
+    revealElements.forEach(el => observer.observe(el));
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initSiteAnimations);
+} else {
+    initSiteAnimations();
+}

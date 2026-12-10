@@ -40,6 +40,88 @@ main {
     padding: 0 24px;
 }
 
+/* CORTINA DE ENTRADA Y PROGRESO DE SCROLL */
+
+.intro-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    background: var(--color-principal);
+    color: var(--color-letras-blanco);
+    transition: transform 0.75s cubic-bezier(0.77, 0, 0.175, 1),
+        opacity 0.5s ease;
+    will-change: transform;
+}
+
+.intro-overlay.is-done {
+    transform: translateY(-100%);
+    pointer-events: none;
+}
+
+.intro-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+.intro-monogram {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: clamp(1.6rem, 3.5vw, 2.3rem);
+    letter-spacing: -0.03em;
+    opacity: 0;
+    transform: translateY(14px);
+    animation: introWordIn 0.55s 0.08s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.intro-line {
+    width: 72px;
+    height: 2px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.25);
+    overflow: hidden;
+    position: relative;
+}
+
+.intro-line::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #FFFFFF;
+    transform: scaleX(0);
+    transform-origin: left center;
+    animation: introLineFill 0.72s 0.12s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+@keyframes introWordIn {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes introLineFill {
+    to {
+        transform: scaleX(1);
+    }
+}
+
+.scroll-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2.5px;
+    z-index: 50;
+    background: var(--color-principal);
+    transform-origin: left center;
+    transform: scaleX(0);
+    pointer-events: none;
+}
+
 .navbar {
     position: fixed;
     top: calc(env(safe-area-inset-top, 0px) + 14px);
@@ -56,7 +138,7 @@ main {
     backdrop-filter: blur(14px) saturate(1.4);
     border: 1px solid rgba(31, 58, 46, .08);
     box-shadow: var(--shadow);
-    animation: drop .9s .3s cubic-bezier(.2, .9, .3, 1.2) both;
+    animation: drop .85s .95s cubic-bezier(.2, .9, .3, 1.2) both;
 }
 
 
@@ -104,36 +186,178 @@ main {
 /* PORTADA */
 
 .hero {
+    --mx: 0px;
+    --my: 0px;
+
     background: var(--color-fondo);
     min-height: 100vh;
     display: grid;
     place-items: center;
     align-content: center;
-    row-gap: 12px;
+    padding: 0 24px;
     position: relative;
     overflow: hidden;
+}
+
+.hero-ambient {
+    position: absolute;
+    width: min(62vw, 620px);
+    height: min(62vw, 620px);
+    border-radius: 50%;
+    background: radial-gradient(
+        circle at center,
+        rgba(189, 211, 203, 0.48) 0%,
+        rgba(220, 230, 222, 0.22) 48%,
+        transparent 72%
+    );
+    filter: blur(20px);
+    transform: translate(var(--mx), var(--my));
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: ambientBreathe 9s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 1;
+}
+
+@keyframes ambientBreathe {
+    0%, 100% {
+        scale: 1;
+        opacity: 0.85;
+    }
+    50% {
+        scale: 1.09;
+        opacity: 1;
+    }
+}
+
+.hero-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
 }
 
 .hero h1 {
     font-family: var(--display);
     font-weight: 800;
-    font-size: clamp(3rem, 7vw, 8.2rem);
-    line-height: .95;
+    font-size: clamp(2.8rem, 7vw, 7.6rem);
+    line-height: .96;
     letter-spacing: -.04em;
     margin: 0;
     text-align: center;
-    position: relative;
-    z-index: 2;
 }
 
-.hero p {
-    max-width: 34ch;
+.hero-line {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.08em;
+}
+
+.hero-line-inner {
+    display: inline-block;
+    transform: translateY(110%);
+    opacity: 0;
+}
+
+body.is-entered .hero-line-inner {
+    animation: heroLineReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+body.is-entered .hero-line-delay {
+    animation-delay: 0.14s;
+}
+
+@keyframes heroLineReveal {
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.hero-subtitle {
+    max-width: 36ch;
     margin: 0 auto;
     text-align: center;
     color: var(--color-seconday);
-    font-size: 1.1rem;
-    position: relative;
+    font-size: clamp(1rem, 1.5vw, 1.15rem);
+    line-height: 1.5;
+    opacity: 0;
+    transform: translateY(16px);
+}
+
+body.is-entered .hero-subtitle {
+    animation: heroFadeUp 0.75s 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes heroFadeUp {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.hero-scroll-hint {
+    position: absolute;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
     z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    color: var(--color-seconday);
+    opacity: 0;
+}
+
+body.is-entered .hero-scroll-hint {
+    animation: heroFadeUp 0.7s 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.scroll-hint-text {
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    transition: color 0.25s ease;
+}
+
+.hero-scroll-hint:hover .scroll-hint-text {
+    color: var(--color-principal);
+}
+
+.scroll-hint-line {
+    width: 1.5px;
+    height: 32px;
+    background: rgba(31, 58, 46, 0.18);
+    border-radius: 999px;
+    position: relative;
+    overflow: hidden;
+}
+
+.scroll-hint-line::after {
+    content: "";
+    position: absolute;
+    top: -100%;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--color-principal);
+    animation: scrollLineDrop 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes scrollLineDrop {
+    0% {
+        top: -100%;
+    }
+    55% {
+        top: 0%;
+    }
+    100% {
+        top: 100%;
+    }
 }
 
 h2 {
@@ -1020,20 +1244,80 @@ h2 {
     border-radius: 999px;
     background: var(--color-principal);
     color: var(--color-letras-blanco);
-    transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+    box-shadow: var(--shadow);
+    transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4),
+        box-shadow 0.35s ease;
+}
+
+.section-contacto a.mail:hover {
+    transform: translateY(-4px) scale(1.02);
+    box-shadow: 0 34px 64px -22px rgba(31, 58, 46, 0.38);
 }
 
 .social-links {
     display: flex;
-    gap: 22px;
+    gap: 24px;
     justify-content: center;
-    margin-top: 30px;
+    flex-wrap: wrap;
+    margin-top: 32px;
     color: var(--color-seconday);
 }
 
 .social-links a {
+    position: relative;
     text-decoration: none;
     color: var(--color-seconday);
+    font-weight: 500;
+    padding-bottom: 3px;
+    transition: color 0.25s ease, transform 0.25s ease;
+}
+
+.social-links a::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 1.5px;
+    background: var(--color-principal);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.social-links a:hover {
+    color: var(--color-principal);
+    transform: translateY(-2px);
+}
+
+.social-links a:hover::after {
+    transform: scaleX(1);
+}
+
+/* ANIMACIONES DE SCROLL (REVEAL) */
+
+.reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.reveal-delay-1 {
+    transition-delay: 0.08s;
+}
+
+.reveal-delay-2 {
+    transition-delay: 0.16s;
+}
+
+.reveal-delay-3 {
+    transition-delay: 0.24s;
 }
 
 /* FOOTER */
@@ -1041,4 +1325,26 @@ h2 {
 footer {
     text-align: center;
     height: 40px;
+    color: var(--color-seconday);
+    font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .intro-overlay {
+        display: none;
+    }
+
+    .navbar,
+    .hero-ambient,
+    .hero-line-inner,
+    .hero-subtitle,
+    .hero-scroll-hint,
+    .scroll-hint-line::after,
+    .reveal,
+    .timeline-item {
+        animation: none !important;
+        transition: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
 }
